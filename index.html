@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hitjaar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: feestelijk, luid, een avond met vrienden rond de tafel
+   IDEA: een stapel singles en een platenkast — elke kaart is een 7"-hoes
+   PICTURE: grote draaiende plaat als mysteriekaart, daaronder je plank met hoesjes
+   COLOUR and TYPE: kobaltblauw veld, wit papier, geel label-accent; Archivo Black + Archivo
+   LAYOUT: één kolom; scorebord, plaat + knoppen, tijdlijn als horizontale plank */
+:root{color-scheme:light dark;--bg:light-dark(#1f3fd1,#0f1d63);--bg2:light-dark(#1834b5,#0a1449);--ink:#fff;--soft:light-dark(#c9d3ff,#a9b6f0);--paper:#fbfaf5;--pink:#141414;--y:#ffd23f;--ok:#3ee08a;--bad:#ff5a5a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(36px,7vw,52px)}h2{font-size:clamp(24px,4vw,32px)}
+.wrap{max-width:980px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 48px}
+button,.btn{font:600 16px Archivo,sans-serif;min-height:46px;padding:10px 18px;border-radius:999px;border:0;cursor:pointer;background:var(--y);color:#141414;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+input,textarea{font:16px Archivo,sans-serif;padding:10px 14px;border-radius:12px;border:0;background:var(--paper);color:#141414;min-height:46px;width:100%}
+.hide{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--soft)}
+small{font-size:13px}
+/* setup */
+.setup{display:grid;gap:22px;max-width:620px}
+.panel{background:var(--bg2);border-radius:20px;padding:20px}
+.players{display:grid;gap:8px;margin:10px 0}
+.players .row{flex-wrap:nowrap}.players button{flex:none;width:46px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:40px;padding:6px 14px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+.chip[aria-pressed=true]{background:var(--paper);color:#141414;box-shadow:none}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+/* scoreboard */
+.score{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.pl{flex:none;background:var(--bg2);border-radius:14px;padding:8px 14px;line-height:1.25}
+.pl.on{background:var(--paper);color:#141414}
+.pl b{display:block;font-size:15px}.pl span{font-size:13px;opacity:.8;white-space:nowrap}
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(16px,4vw,40px);align-items:center}
+.disc{position:relative;aspect-ratio:1;max-width:340px;width:100%;margin:0 auto}
+.disc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 24px rgba(0,0,0,.35))}
+.spin svg .rot{animation:r 2.4s linear infinite;transform-origin:50% 50%}
+@keyframes r{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin svg .rot{animation:none}}
+.who{font-size:15px;color:var(--soft)}
+.step{background:var(--bg2);border-radius:16px;padding:14px 16px;margin:14px 0}
+.step b{color:var(--y)}
+.reveal{background:var(--paper);color:#141414;border-radius:18px;padding:18px;margin:14px 0;position:relative;overflow:hidden}
+.reveal .yr{font-family:"Archivo Black";font-size:clamp(48px,10vw,72px);line-height:1}
+.reveal .verdict{font-weight:800;font-size:18px}
+.reveal.good{box-shadow:inset 0 -8px 0 var(--ok)}.reveal.bad{box-shadow:inset 0 -8px 0 var(--bad)}
+/* timeline */
+.shelfhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:30px 0 10px;flex-wrap:wrap}
+.shelf{display:flex;align-items:stretch;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 2px 18px;border-bottom:10px solid var(--bg2)}
+.card{flex:none;width:112px;min-height:150px;background:var(--paper);color:#141414;border-radius:6px;padding:10px 9px;display:flex;flex-direction:column;scroll-snap-align:center;position:relative;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:8px;border-radius:6px 6px 0 0;background:var(--c,#999)}
+.card .y{font-family:"Archivo Black";font-size:30px;line-height:1;margin:6px 0 8px}
+.card .t{font-weight:800;font-size:13px;line-height:1.2}
+.card .a{font-size:13px;line-height:1.2;color:#555;margin-top:auto;padding-top:6px}
+.card.mys{background:#141414;color:#fff;align-items:center;justify-content:center;text-align:center}
+.card.mys .y{color:var(--y)}
+.card.new{outline:4px solid var(--y)}
+.card.lost{opacity:.55;outline:4px solid var(--bad)}
+.gap{flex:none;width:44px;min-height:150px;padding:0;border-radius:10px;background:rgba(255,255,255,.1);color:var(--ink);font-size:22px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+.gap:hover{background:rgba(255,212,63,.3)}
+.win{position:fixed;inset:0;background:rgba(5,10,40,.82);display:grid;place-items:center;padding:20px;z-index:5}
+.win .box{background:var(--paper);color:#141414;border-radius:24px;padding:28px;max-width:440px;text-align:center}
+select{font:16px Archivo,sans-serif;padding:10px 14px;border-radius:12px;border:0;background:var(--paper);color:#141414;min-height:46px;flex:1 1 200px}
+code{background:rgba(0,0,0,.25);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.sp{display:inline-flex;align-items:center;gap:8px;font-weight:600}.sp i{width:10px;height:10px;border-radius:50%;background:var(--soft);display:inline-block}.sp.on i{background:var(--ok)}
+.foot{margin-top:36px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+@media(max-width:640px){.stage{grid-template-columns:1fr}.disc{max-width:220px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="setup" class="setup">
+  <div>
+    <h1>Hitjaar</h1>
+    <p class="muted">Hoor een liedje via Spotify, leg het op de juiste plek in je tijdlijn. Wie als eerste het doel haalt, wint. Je hebt alleen deze pagina en Spotify nodig.</p>
+  </div>
+  <div class="panel">
+    <h2>Spelers</h2>
+    <div id="players" class="players"></div>
+    <button class="ghost" id="addP" type="button">+ Speler toevoegen</button>
+  </div>
+  <div class="panel">
+    <h2>Instellingen</h2>
+    <p style="margin:14px 0 0"><b>Kaarten om te winnen</b></p>
+    <div class="chips" id="goal"></div>
+    <p style="margin:18px 0 0"><b>Decennia</b> <small class="muted">(<span id="cnt"></span> nummers)</small></p>
+    <div class="chips" id="decs"></div>
+    <details style="margin-top:18px">
+      <summary>Eigen nummers toevoegen</summary>
+      <p class="muted"><small>Eén per regel: jaar; artiest; titel</small></p>
+      <textarea id="extra" rows="4" placeholder="1995; Guus Meeuwis &amp; Vagant; Het Is Een Nacht"></textarea>
+    </details>
+  </div>
+  <div class="panel" id="spPanel">
+    <h2>Spotify koppelen</h2>
+    <p class="muted">Met Spotify Premium start elk nummer vanzelf op je telefoon, zonder dat iemand de titel ziet. Zonder koppeling speel je met een DJ.</p>
+    <div id="spOff">
+      <label for="cid"><b>Client ID</b></label>
+      <input id="cid" placeholder="Plak hier je Client ID" autocomplete="off" spellcheck="false" style="margin:6px 0 10px">
+      <button id="login" type="button">Inloggen met Spotify</button>
+      <details style="margin-top:14px">
+        <summary>Hoe kom ik aan een Client ID? (eenmalig, 5 minuten)</summary>
+        <ol>
+          <li>Ga naar <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color:var(--y)">developer.spotify.com/dashboard</a> en log in met je Spotify-account.</li>
+          <li>Klik op <b>Create app</b>. Naam en beschrijving mag je zelf kiezen, bijvoorbeeld "Hitjaar".</li>
+          <li>Vul bij <b>Redirect URIs</b> precies dit in: <code id="ruri"></code> <button class="ghost" id="copyR" type="button" style="min-height:36px;padding:4px 12px">Kopieer</button></li>
+          <li>Vink <b>Web API</b> aan, ga akkoord en sla op.</li>
+          <li>Open de app, kopieer het <b>Client ID</b> en plak het hierboven.</li>
+        </ol>
+      </details>
+    </div>
+    <div id="spOn" class="hide">
+      <p class="sp on" style="margin:0 0 10px"><i></i> Gekoppeld met Spotify</p>
+      <label for="dev"><b>Speel af op</b></label>
+      <div class="row" style="margin:6px 0 6px"><select id="dev"></select><button class="ghost" id="devR" type="button">Vernieuwen</button></div>
+      <p class="muted" style="margin:0 0 12px"><small>Staat je telefoon er niet bij? Open de Spotify-app, speel even iets af en tik op Vernieuwen.</small></p>
+      <button class="ghost" id="logout" type="button">Ontkoppelen</button>
+    </div>
+    <p id="spMsg" style="margin:12px 0 0;font-weight:600"></p>
+  </div>
+  <div class="row"><button id="start" type="button">Start het spel</button><button class="ghost hide" id="resume" type="button">Ga verder met vorig spel</button></div>
+  <details class="panel">
+    <summary>Spelregels</summary>
+    <ol>
+      <li>Iedereen begint met één onthulde kaart in zijn tijdlijn en 2 munten.</li>
+      <li>Met Spotify gekoppeld start het nummer vanzelf. Zonder koppeling is de <b>DJ</b> (de speler links van wie aan de beurt is) aan zet: die tikt op <i>Speel af in Spotify</i>, start het bovenste nummer en houdt het scherm verborgen.</li>
+      <li>De beurtspeler luistert en tikt in zijn tijdlijn op de plek waar het nummer hoort: vóór, tussen of na zijn kaarten.</li>
+      <li>Onthul. Klopt het jaartal met de plek? Dan mag de kaart blijven. Zo niet, dan gaat hij weg.</li>
+      <li>Titel én artiest goed genoemd? De DJ geeft je een munt (max. 5).</li>
+      <li>Munten: 1 munt = nummer overslaan, 3 munten = de kaart meteen goed in je tijdlijn leggen.</li>
+    </ol>
+  </details>
+</section>
+
+<section id="game" class="hide">
+  <div class="score" id="score"></div>
+  <div class="stage">
+    <div class="disc" id="disc">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <g class="rot">
+          <circle cx="100" cy="100" r="98" fill="#111"/>
+          <g fill="none" stroke="#2a2a2a" stroke-width="1"><circle cx="100" cy="100" r="88"/><circle cx="100" cy="100" r="78"/><circle cx="100" cy="100" r="68"/><circle cx="100" cy="100" r="58"/><circle cx="100" cy="100" r="48"/></g>
+          <path d="M40 40 A85 85 0 0 1 160 40" stroke="rgba(255,255,255,.18)" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <circle cx="100" cy="100" r="34" fill="#ffd23f"/>
+          <circle cx="100" cy="100" r="34" fill="none" stroke="#e5b50f" stroke-width="3"/>
+          <text x="100" y="91" text-anchor="middle" font-family="Archivo Black" font-size="11" fill="#141414">HITJAAR</text>
+          <text id="discYr" x="100" y="121" text-anchor="middle" font-family="Archivo Black" font-size="16" fill="#141414">????</text>
+          <circle cx="100" cy="100" r="3.5" fill="#111"/>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <div class="who" id="who"></div>
+      <h2 id="turnTitle"></h2>
+      <div class="step" id="stepPlay">
+        <span id="playTxt"><b>DJ:</b> tik op de knop, start het bovenste nummer in Spotify en laat het scherm niet zien.</span>
+        <div class="row" style="margin-top:12px">
+          <a class="btn" id="play" href="#" target="_blank" rel="noopener">▶ Speel af in Spotify</a>
+          <button class="hide" id="apiPlay" type="button">▶ Opnieuw afspelen</button>
+          <button class="ghost hide" id="pause" type="button">Pauze</button>
+          <button class="ghost" id="skip" type="button">Overslaan (1 munt)</button>
+        </div>
+      </div>
+      <div class="step" id="stepPlace">Kies in je tijdlijn hieronder waar dit nummer hoort.</div>
+      <div class="row" id="actions">
+        <button id="reveal" type="button" disabled>Onthul</button>
+        <button class="ghost" id="buy" type="button">Kaart kopen (3 munten)</button>
+      </div>
+      <div class="reveal hide" id="res">
+        <div class="verdict" id="verdict"></div>
+        <div class="yr" id="rYr"></div>
+        <div style="font-weight:800;font-size:19px" id="rT"></div>
+        <div id="rA"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="ghost" style="color:#141414;box-shadow:inset 0 0 0 2px #141414" id="bonus" type="button">Titel + artiest goed: +1 munt</button>
+          <button id="next" type="button" style="background:#141414;color:#fff">Volgende beurt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="shelfhead"><h2 id="shelfName"></h2><span class="muted" id="shelfInfo"></span></div>
+  <div class="shelf" id="shelf"></div>
+  <div class="foot">
+    <small class="muted">Klinkt er een cover, live-versie of het verkeerde nummer? Pak gratis een nieuwe kaart met de knop hiernaast.</small>
+    <div class="row"><button class="ghost" id="free" type="button">Verkeerd nummer, nieuwe kaart</button><button class="ghost" id="quit" type="button">Nieuw spel</button></div>
+  </div>
+</section>
+
+</div>
+<div class="win hide" id="win"><div class="box"><h2 id="winT"></h2><p id="winP"></p><button id="again" type="button" style="background:#141414;color:#fff">Nog een keer</button></div></div>
+
+<script>
+{
+const S=`1956|Elvis Presley|Heartbreak Hotel
+1957|Jerry Lee Lewis|Great Balls of Fire
+1958|Chuck Berry|Johnny B. Goode
+1958|Ritchie Valens|La Bamba
+1961|Ben E. King|Stand by Me
+1962|Ray Charles|I Can't Stop Loving You
+1963|The Beatles|She Loves You
+1963|The Ronettes|Be My Baby
+1964|The Animals|The House of the Rising Sun
+1964|Roy Orbison|Oh, Pretty Woman
+1964|The Beatles|A Hard Day's Night
+1965|The Rolling Stones|(I Can't Get No) Satisfaction
+1965|Bob Dylan|Like a Rolling Stone
+1965|The Beatles|Yesterday
+1966|The Beach Boys|Good Vibrations
+1966|Nancy Sinatra|These Boots Are Made for Walkin'
+1967|Procol Harum|A Whiter Shade of Pale
+1967|Aretha Franklin|Respect
+1967|The Doors|Light My Fire
+1967|The Beatles|All You Need Is Love
+1968|Otis Redding|(Sittin' On) The Dock of the Bay
+1968|Marvin Gaye|I Heard It Through the Grapevine
+1968|The Beatles|Hey Jude
+1969|Shocking Blue|Venus
+1969|Elvis Presley|Suspicious Minds
+1969|The Beatles|Here Comes the Sun
+1970|Simon & Garfunkel|Bridge Over Troubled Water
+1970|The Jackson 5|ABC
+1971|John Lennon|Imagine
+1971|Don McLean|American Pie
+1971|Led Zeppelin|Stairway to Heaven
+1972|Bill Withers|Lean on Me
+1972|David Bowie|Starman
+1972|Stevie Wonder|Superstition
+1973|Golden Earring|Radar Love
+1973|Pink Floyd|Money
+1974|ABBA|Waterloo
+1974|Carl Douglas|Kung Fu Fighting
+1975|Queen|Bohemian Rhapsody
+1975|Bruce Springsteen|Born to Run
+1975|Teach-In|Ding-A-Dong
+1975|George Baker Selection|Paloma Blanca
+1976|ABBA|Dancing Queen
+1976|Elton John & Kiki Dee|Don't Go Breaking My Heart
+1977|Fleetwood Mac|Dreams
+1977|Bee Gees|Stayin' Alive
+1977|Queen|We Will Rock You
+1977|David Bowie|Heroes
+1978|Gloria Gaynor|I Will Survive
+1978|Boney M.|Rivers of Babylon
+1978|Dire Straits|Sultans of Swing
+1978|Village People|Y.M.C.A.
+1978|Kate Bush|Wuthering Heights
+1979|Pink Floyd|Another Brick in the Wall, Pt. 2
+1979|Michael Jackson|Don't Stop 'Til You Get Enough
+1979|The Buggles|Video Killed the Radio Star
+1979|Sister Sledge|We Are Family
+1980|AC/DC|Back in Black
+1980|Queen|Another One Bites the Dust
+1980|Blondie|Call Me
+1981|André Hazes|Zij Gelooft in Mij
+1981|Kim Wilde|Kids in America
+1981|Soft Cell|Tainted Love
+1982|Survivor|Eye of the Tiger
+1982|Toto|Africa
+1982|Dexys Midnight Runners|Come On Eileen
+1983|Michael Jackson|Billie Jean
+1983|Eurythmics|Sweet Dreams (Are Made of This)
+1983|The Police|Every Breath You Take
+1983|Cyndi Lauper|Girls Just Want to Have Fun
+1984|Wham!|Last Christmas
+1984|Prince|Purple Rain
+1984|Bruce Springsteen|Born in the U.S.A.
+1984|Tina Turner|What's Love Got to Do with It
+1985|a-ha|Take On Me
+1985|Dire Straits|Money for Nothing
+1985|USA for Africa|We Are the World
+1985|Madonna|Into the Groove
+1986|Bon Jovi|Livin' on a Prayer
+1986|Europe|The Final Countdown
+1986|Run-DMC|Walk This Way
+1987|Rick Astley|Never Gonna Give You Up
+1987|U2|With or Without You
+1987|Whitney Houston|I Wanna Dance with Somebody
+1988|Bobby McFerrin|Don't Worry, Be Happy
+1988|Tracy Chapman|Fast Car
+1989|Madonna|Like a Prayer
+1989|Roxette|The Look
+1989|Technotronic|Pump Up the Jam
+1990|Sinéad O'Connor|Nothing Compares 2 U
+1990|MC Hammer|U Can't Touch This
+1990|Snap!|The Power
+1990|Deee-Lite|Groove Is in the Heart
+1991|Nirvana|Smells Like Teen Spirit
+1991|R.E.M.|Losing My Religion
+1991|Queen|The Show Must Go On
+1991|Bryan Adams|(Everything I Do) I Do It for You
+1992|Whitney Houston|I Will Always Love You
+1992|Snap!|Rhythm Is a Dancer
+1992|Dr. Alban|It's My Life
+1993|2 Unlimited|No Limit
+1993|4 Non Blondes|What's Up?
+1993|Haddaway|What Is Love
+1993|Meat Loaf|I'd Do Anything for Love (But I Won't Do That)
+1994|The Cranberries|Zombie
+1994|Mariah Carey|All I Want for Christmas Is You
+1994|Marco Borsato|Dromen Zijn Bedrog
+1995|Coolio|Gangsta's Paradise
+1995|Oasis|Wonderwall
+1995|Guus Meeuwis & Vagant|Het Is Een Nacht (Levensecht)
+1996|Spice Girls|Wannabe
+1996|Fugees|Killing Me Softly
+1996|Alanis Morissette|Ironic
+1997|Hanson|MMMBop
+1997|Aqua|Barbie Girl
+1997|Backstreet Boys|Everybody (Backstreet's Back)
+1997|Celine Dion|My Heart Will Go On
+1997|The Verve|Bitter Sweet Symphony
+1997|Anouk|Nobody's Wife
+1998|Britney Spears|...Baby One More Time
+1998|Cher|Believe
+1998|Robbie Williams|Millennium
+1999|Lou Bega|Mambo No. 5
+1999|Ricky Martin|Livin' la Vida Loca
+1999|Santana|Smooth
+2000|Eminem|The Real Slim Shady
+2000|Coldplay|Yellow
+2000|Robbie Williams|Rock DJ
+2001|Kylie Minogue|Can't Get You Out of My Head
+2001|Alicia Keys|Fallin'
+2002|Eminem|Lose Yourself
+2002|André Hazes|Bloed, Zweet en Tranen
+2002|Avril Lavigne|Complicated
+2003|Beyoncé|Crazy in Love
+2003|OutKast|Hey Ya!
+2003|The White Stripes|Seven Nation Army
+2003|Black Eyed Peas|Where Is the Love?
+2004|Usher|Yeah!
+2004|Franz Ferdinand|Take Me Out
+2004|Green Day|American Idiot
+2005|Gorillaz|Feel Good Inc.
+2005|James Blunt|You're Beautiful
+2005|Daniel Powter|Bad Day
+2006|Gnarls Barkley|Crazy
+2006|Shakira|Hips Don't Lie
+2006|Justin Timberlake|SexyBack
+2007|Rihanna|Umbrella
+2007|Amy Winehouse|Back to Black
+2007|Mika|Grace Kelly
+2008|Katy Perry|I Kissed a Girl
+2008|Kings of Leon|Use Somebody
+2008|Duffy|Mercy
+2009|Lady Gaga|Bad Romance
+2009|Black Eyed Peas|I Gotta Feeling
+2009|Kesha|TiK ToK
+2009|Caro Emerald|A Night Like This
+2010|Bruno Mars|Just the Way You Are
+2010|Shakira|Waka Waka (This Time for Africa)
+2011|Gotye|Somebody That I Used to Know
+2011|LMFAO|Party Rock Anthem
+2011|Adele|Someone Like You
+2012|PSY|Gangnam Style
+2012|Macklemore & Ryan Lewis|Thrift Shop
+2013|Daft Punk|Get Lucky
+2013|Avicii|Wake Me Up
+2013|Pharrell Williams|Happy
+2013|Lorde|Royals
+2013|Martin Garrix|Animals
+2014|Mark Ronson ft. Bruno Mars|Uptown Funk
+2014|Taylor Swift|Shake It Off
+2014|Sam Smith|Stay with Me
+2014|The Common Linnets|Calm After the Storm
+2015|Adele|Hello
+2015|Justin Bieber|Sorry
+2016|Drake|One Dance
+2016|Justin Timberlake|Can't Stop the Feeling!
+2017|Ed Sheeran|Shape of You
+2017|Luis Fonsi|Despacito
+2017|Ed Sheeran|Perfect
+2018|Lady Gaga & Bradley Cooper|Shallow
+2018|Drake|God's Plan
+2018|Calvin Harris & Dua Lipa|One Kiss
+2019|Billie Eilish|bad guy
+2019|The Weeknd|Blinding Lights
+2019|Duncan Laurence|Arcade
+2019|Tones and I|Dance Monkey
+2020|Dua Lipa|Levitating
+2021|Olivia Rodrigo|drivers license
+2021|Ed Sheeran|Bad Habits
+2021|Lil Nas X|MONTERO (Call Me By Your Name)
+2022|Harry Styles|As It Was
+2022|Lizzo|About Damn Time
+2022|Taylor Swift|Anti-Hero
+2022|S10|De Diepte
+2023|Miley Cyrus|Flowers
+2023|Doja Cat|Paint the Town Red
+2024|Sabrina Carpenter|Espresso
+2024|Billie Eilish|BIRDS OF A FEATHER
+2024|Chappell Roan|Good Luck, Babe!
+2024|Benson Boone|Beautiful Things`.split('\n').map(l=>{const[y,a,t]=l.split('|');return{y:+y,a,t}});
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEC=[1950,1960,1970,1980,1990,2000,2010,2020];
+const COL={1950:'#e94f37',1960:'#f39237',1970:'#d4a017',1980:'#e0368f',1990:'#7b3fe4',2000:'#1f9bd1',2010:'#18a957',2020:'#141414'};
+const dec=y=>Math.min(2020,Math.floor(y/10)*10);
+const KEY='hitjaar-v1';
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}},del(){try{localStorage.removeItem(KEY)}catch(e){}}};
+
+let names=['Speler 1','Speler 2'],goal=10,decs=new Set(DEC),G=null;
+const saved=store.get();
+if(saved&&saved.players){names=saved.players.map(p=>p.n);goal=saved.goal;if(!saved.winner)$('resume').classList.remove('hide')}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pool(){
+  const extra=$('extra').value.split('\n').map(l=>l.split(';').map(s=>s.trim())).filter(p=>p.length>=3&&/^\d{4}$/.test(p[0])).map(p=>({y:+p[0],a:p[1],t:p.slice(2).join('; ')}));
+  return S.filter(s=>decs.has(dec(s.y))).concat(extra);
+}
+
+function renderSetup(){
+  $('players').innerHTML=names.map((n,i)=>`<div class="row"><input id="pn${i}" value="${esc(n)}" aria-label="Naam speler ${i+1}" maxlength="18"><button class="ghost" type="button" data-rm="${i}" aria-label="Verwijder speler" ${names.length<=2?'disabled':''}>×</button></div>`).join('');
+  $('addP').disabled=names.length>=8;
+  $('goal').innerHTML=[5,8,10,12].map(g=>`<button class="chip" type="button" data-g="${g}" aria-pressed="${g===goal}">${g}</button>`).join('');
+  $('decs').innerHTML=DEC.map(d=>`<button class="chip" type="button" data-d="${d}" aria-pressed="${decs.has(d)}">${String(d).slice(2)}'s</button>`).join('');
+  $('cnt').textContent=pool().length;
+}
+const readNames=()=>{names=names.map((n,i)=>($('pn'+i)?.value.trim())||`Speler ${i+1}`)};
+
+$('players').addEventListener('input',readNames);
+$('players').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;readNames();names.splice(+b.dataset.rm,1);renderSetup()});
+$('addP').onclick=()=>{readNames();names.push(`Speler ${names.length+1}`);renderSetup();$('pn'+(names.length-1)).select()};
+$('goal').onclick=e=>{const b=e.target.closest('[data-g]');if(b){goal=+b.dataset.g;renderSetup()}};
+$('decs').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;if(decs.has(d)&&decs.size>1)decs.delete(d);else decs.add(d);renderSetup()};
+$('extra').addEventListener('input',()=>{$('cnt').textContent=pool().length});
+
+/* ---------- Spotify (Authorization Code + PKCE, Web API) ---------- */
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const REDIR=location.origin+location.pathname;
+const SP={cid:LS.get('hj-cid')||'',tok:null,dev:LS.get('hj-dev')||'',busy:0};
+try{SP.tok=JSON.parse(LS.get('hj-tok'))}catch(e){}
+const spOn=()=>!!(SP.tok&&SP.tok.refresh_token);
+const msg=(t,el='spMsg')=>{const e=$(el);if(e)e.textContent=t||''};
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){
+  const cid=$('cid').value.trim();
+  if(!/^[0-9a-f]{32}$/i.test(cid)){msg('Dat lijkt geen geldig Client ID (32 tekens, cijfers en a–f).');return}
+  SP.cid=cid;LS.set('hj-cid',cid);
+  const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));LS.set('hj-ver',ver);
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  const q=new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIR,code_challenge_method:'S256',code_challenge:ch,scope:'user-modify-playback-state user-read-playback-state'});
+  location.href='https://accounts.spotify.com/authorize?'+q;
+}
+function saveTok(j){SP.tok={access_token:j.access_token,refresh_token:j.refresh_token||SP.tok?.refresh_token,exp:Date.now()+(j.expires_in-60)*1000};LS.set('hj-tok',JSON.stringify(SP.tok))}
+async function tokenReq(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SP.cid,...body})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error_description||j.error||('HTTP '+r.status));
+  saveTok(j);
+}
+async function access(force){
+  if(!spOn())throw new Error('niet gekoppeld');
+  if(force||Date.now()>SP.tok.exp){try{await tokenReq({grant_type:'refresh_token',refresh_token:SP.tok.refresh_token})}catch(e){logout();throw new Error('Spotify-sessie verlopen, log opnieuw in.')}}
+  return SP.tok.access_token;
+}
+async function api(method,path,body,retry=true){
+  const r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+await access(),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(r.status===401&&retry){await access(true);return api(method,path,body,false)}
+  return r;
+}
+function logout(){SP.tok=null;LS.set('hj-tok',null);renderSp()}
+async function loadDevices(){
+  if(!spOn())return;
+  try{
+    const r=await api('GET','/me/player/devices');const j=await r.json();
+    const ds=(j.devices||[]).filter(d=>!d.is_restricted);
+    if(!SP.dev||!ds.some(d=>d.id===SP.dev)){const a=ds.find(d=>d.is_active)||ds.find(d=>d.type==='Smartphone')||ds[0];SP.dev=a?a.id:'';LS.set('hj-dev',SP.dev)}
+    $('dev').innerHTML=ds.length?ds.map(d=>`<option value="${esc(d.id)}" ${d.id===SP.dev?'selected':''}>${esc(d.name)} (${esc(d.type)})</option>`).join(''):'<option value="">Geen apparaat gevonden</option>';
+    msg(ds.length?'':'Open de Spotify-app op je telefoon, speel even iets af en tik op Vernieuwen.');
+  }catch(e){msg(e.message)}
+}
+function renderSp(){
+  $('spOff').classList.toggle('hide',spOn());$('spOn').classList.toggle('hide',!spOn());
+  $('cid').value=SP.cid;$('ruri').textContent=REDIR;
+}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+async function findUri(c){
+  if(c.uri)return c.uri;
+  const art=c.a.split(/ ft\.| & | feat\.|, /)[0].trim(),tit=c.t.replace(/\(.*?\)/g,'').trim()||c.t;
+  for(const q of[`track:${tit} artist:${art}`,`${tit} ${art}`]){
+    const r=await api('GET','/search?type=track&limit=10&q='+encodeURIComponent(q));
+    if(!r.ok)continue;
+    const items=((await r.json()).tracks?.items||[]).filter(Boolean);
+    if(!items.length)continue;
+    const na=norm(art),nt=norm(tit);
+    const ok=items.filter(i=>i.artists.some(x=>norm(x.name).includes(na)||na.includes(norm(x.name))));
+    const best=ok.find(i=>norm(i.name).startsWith(nt)&&!/live|karaoke|remix|cover/i.test(i.name.slice(tit.length)))||ok.find(i=>norm(i.name).includes(nt))||ok[0];
+    if(best){c.uri=best.uri;return c.uri}
+  }
+  return null;
+}
+async function spPlay(tries=0){
+  if(!spOn()||!G||!G.cur||G.res)return;
+  const id=++SP.busy;
+  msg('Nummer zoeken…','playTxt');
+  try{
+    const uri=await findUri(G.cur);
+    if(id!==SP.busy)return;
+    if(!uri){if(tries<4){msg('Niet gevonden op Spotify, nieuwe kaart…','playTxt');draw();render(false);return spPlay(tries+1)}msg('Geen nummer gevonden. Probeer een nieuwe kaart.','playTxt');return}
+    store.set(G);
+    const r=await api('PUT','/me/player/play'+(SP.dev?'?device_id='+encodeURIComponent(SP.dev):''),{uris:[uri]});
+    if(id!==SP.busy)return;
+    if(r.ok){msg('Het nummer speelt. Luister goed en kies een plek!','playTxt');return}
+    const e=(await r.json().catch(()=>({}))).error||{};
+    if(r.status===404)msg('Geen actief Spotify-apparaat. Open de Spotify-app op je telefoon, speel even iets af en tik op Opnieuw afspelen.','playTxt');
+    else if(r.status===403)msg('Spotify weigert afspelen: '+(e.reason==='PREMIUM_REQUIRED'?'hiervoor is Spotify Premium nodig.':(e.message||'geen toegang.')),'playTxt');
+    else msg('Afspelen mislukt ('+r.status+'): '+(e.message||''),'playTxt');
+  }catch(err){msg(err.message,'playTxt')}
+}
+async function spPause(){try{await api('PUT','/me/player/pause'+(SP.dev?'?device_id='+encodeURIComponent(SP.dev):''))}catch(e){}}
+$('login').onclick=login;
+$('logout').onclick=logout;
+$('devR').onclick=loadDevices;
+$('dev').onchange=e=>{SP.dev=e.target.value;LS.set('hj-dev',SP.dev)};
+$('copyR').onclick=async()=>{try{await navigator.clipboard.writeText(REDIR);$('copyR').textContent='Gekopieerd'}catch(e){}};
+$('apiPlay').onclick=()=>spPlay();
+$('pause').onclick=spPause;
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.get('code')||q.get('error'))history.replaceState(null,'',REDIR);
+  if(q.get('error'))msg('Inloggen geannuleerd of geweigerd ('+q.get('error')+').');
+  else if(q.get('code')){try{await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,code_verifier:LS.get('hj-ver')||''});msg('')}catch(e){msg('Inloggen mislukt: '+e.message+'. Klopt de Redirect URI in je Spotify-app?')}}
+  renderSp();loadDevices();
+})();
+
+$('start').onclick=()=>{
+  readNames();
+  const deck=shuffle(pool().slice());
+  if(deck.length<names.length*2+5){$('cnt').textContent=pool().length+' — te weinig, kies meer decennia';return}
+  G={players:names.map(n=>({n,tl:[deck.pop()],c:2})),deck,goal,turn:0,cur:null,pick:null,res:null,bonus:false,winner:null};
+  draw();show();spPlay();
+};
+$('resume').onclick=()=>{G=G||saved;show();if(!G.res)spPlay()};
+
+function draw(){
+  if(!G.deck.length){const used=new Set(G.players.flatMap(p=>p.tl.map(s=>s.t+s.a)));G.deck=shuffle(pool().filter(s=>!used.has(s.t+s.a)))}
+  G.cur=G.deck.pop()||null;G.pick=null;G.res=null;G.bonus=false;
+}
+const me=()=>G.players[G.turn];
+const dj=()=>G.players[(G.turn+1)%G.players.length];
+
+function show(){$('setup').classList.add('hide');$('game').classList.remove('hide');render()}
+
+function fits(tl,i,y){return(i===0||tl[i-1].y<=y)&&(i===tl.length||tl[i].y>=y)}
+
+function cardHTML(s,cls=''){return`<div class="card ${cls}" style="--c:${COL[dec(s.y)]}"><div class="y">${s.y}</div><div class="t">${esc(s.t)}</div><div class="a">${esc(s.a)}</div></div>`}
+
+function render(){
+  store.set(G);
+  const p=me(),r=G.res,cur=G.cur;
+  $('score').innerHTML=G.players.map((q,i)=>`<div class="pl ${i===G.turn?'on':''}"><b>${esc(q.n)}</b><span>${q.tl.length}/${G.goal} kaarten · ${q.c} munt${q.c===1?'':'en'}</span></div>`).join('');
+  $('turnTitle').textContent=`${p.n} is aan de beurt`;
+  $('disc').classList.toggle('spin',!r);
+  $('discYr').textContent=r?cur.y:'????';
+  const api=spOn();
+  $('play').classList.toggle('hide',api);$('apiPlay').classList.toggle('hide',!api);$('pause').classList.toggle('hide',!api);
+  if(!api)$('playTxt').innerHTML='<b>DJ:</b> tik op de knop, start het bovenste nummer in Spotify en laat het scherm niet zien.';
+  $('who').textContent=api?'Muziek via Spotify':`DJ: ${dj().n}`;
+  if(cur)$('play').href='https://open.spotify.com/search/'+encodeURIComponent(`${cur.t} ${cur.a.replace(/ ft\..*/,'')}`);
+  $('stepPlay').classList.toggle('hide',!!r);
+  $('stepPlace').classList.toggle('hide',!!r);
+  $('stepPlace').innerHTML=G.pick===null?'Kies in je tijdlijn hieronder waar dit nummer hoort.':'Plek gekozen. Zeker? Dan <b>onthullen</b>, of tik een andere plek aan.';
+  $('actions').classList.toggle('hide',!!r);
+  $('reveal').disabled=G.pick===null;
+  $('skip').disabled=p.c<1;$('buy').disabled=p.c<3;
+  $('res').classList.toggle('hide',!r);
+  if(r){
+    $('res').className='reveal '+(r==='bad'?'bad':'good');
+    $('verdict').textContent=r==='good'?'Goed! De kaart blijft liggen.':r==='buy'?'Gekocht en op de juiste plek gelegd.':'Helaas, verkeerde plek. De kaart gaat weg.';
+    $('rYr').textContent=cur.y;$('rT').textContent=cur.t;$('rA').textContent=cur.a;
+    $('bonus').disabled=G.bonus||p.c>=5;
+    $('bonus').textContent=G.bonus?'Munt gegeven':'Titel + artiest goed: +1 munt';
+  }
+  $('shelfName').textContent=`Tijdlijn van ${p.n}`;
+  $('shelfInfo').textContent=`${p.tl.length} van ${G.goal} kaarten`;
+  let h='';const tl=p.tl;
+  if(!r){
+    for(let i=0;i<=tl.length;i++){
+      h+=G.pick===i?`<div class="card mys" id="pickEl"><div class="y">?</div><div class="t">Hier?</div></div>`:`<button class="gap" type="button" data-i="${i}" aria-label="Leg het nummer hier">+</button>`;
+      if(i<tl.length)h+=cardHTML(tl[i]);
+    }
+  }else{
+    h=tl.map(s=>cardHTML(s,s===G.placed?'new':'')).join('');
+    if(r==='bad'){const i=G.pick;const parts=tl.map(s=>cardHTML(s));parts.splice(i,0,cardHTML(cur,'lost'));h=parts.join('')}
+  }
+  $('shelf').innerHTML=h;
+  const f=document.querySelector('#pickEl,.card.new,.card.lost');if(f)f.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+  if(G.winner!==null&&G.winner!==undefined){$('winT').textContent=`${G.players[G.winner].n} wint!`;$('winP').textContent=`${G.goal} kaarten in de juiste volgorde. Goed geluisterd.`;$('win').classList.remove('hide')}else $('win').classList.add('hide');
+}
+
+$('shelf').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&!G.res){G.pick=+b.dataset.i;render()}};
+$('reveal').onclick=()=>{
+  const p=me(),y=G.cur.y;
+  if(fits(p.tl,G.pick,y)){p.tl.splice(G.pick,0,G.cur);G.placed=G.cur;G.res='good'}else{G.res='bad';G.placed=null}
+  if(p.tl.length>=G.goal)G.winner=G.turn;
+  render();
+};
+$('buy').onclick=()=>{
+  const p=me();if(p.c<3)return;p.c-=3;
+  let i=p.tl.findIndex(s=>s.y>G.cur.y);if(i<0)i=p.tl.length;
+  p.tl.splice(i,0,G.cur);G.placed=G.cur;G.pick=i;G.res='buy';
+  if(p.tl.length>=G.goal)G.winner=G.turn;
+  render();
+};
+$('skip').onclick=()=>{const p=me();if(p.c<1)return;p.c--;draw();render();spPlay()};
+$('free').onclick=()=>{if(G.res)return;draw();render();spPlay()};
+$('bonus').onclick=()=>{const p=me();if(G.bonus||p.c>=5)return;p.c++;G.bonus=true;render()};
+$('next').onclick=()=>{G.turn=(G.turn+1)%G.players.length;G.placed=null;draw();render();spPlay();window.scrollTo({top:0,behavior:'smooth'})};
+$('quit').onclick=()=>{$('game').classList.add('hide');$('setup').classList.remove('hide');$('resume').classList.toggle('hide',!G||G.winner!=null);renderSetup()};
+$('again').onclick=()=>{G.winner=null;store.del();$('win').classList.add('hide');$('resume').classList.add('hide');$('game').classList.add('hide');$('setup').classList.remove('hide');renderSetup()};
+
+renderSetup();
+}
+</script>
+</body>
+</html>
